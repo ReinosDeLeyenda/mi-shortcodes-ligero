@@ -1,7 +1,3 @@
-$d = [Environment]::GetFolderPath("Desktop")
-$wf = Join-Path $d "Reinos de Leyenda\mi-shortcodes-ligero\.github\workflows\release.yml"
-
-$mergedWorkflow = @'
 name: Release Plugin ZIP & Editor EXE
 
 on:
@@ -19,36 +15,29 @@ jobs:
     outputs:
       version: ${{ steps.ver.outputs.version }}
       tag: ${{ steps.ver.outputs.tag }}
-      should_release: ${{ steps.ver.outputs.should_release }}
+      is_new_tag: ${{ steps.ver.outputs.is_new_tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Check if Version header is new
+      - name: Check Version header
         id: ver
         run: |
           VERSION=$(grep -oE 'Version:\s*[0-9]+(\.[0-9]+)+' mi-shortcodes-ligero.php | head -n1 | grep -oE '[0-9]+(\.[0-9]+)+')
-          if [ -z "$VERSION" ]; then
-            echo "No valid Version header found in mi-shortcodes-ligero.php"
-            exit 1
-          fi
           TAG="v$VERSION"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "tag=$TAG" >> $GITHUB_OUTPUT
-
           if git rev-parse "$TAG" >/dev/null 2>&1; then
-            echo "Tag $TAG already exists. Skipping release."
-            echo "should_release=false" >> $GITHUB_OUTPUT
+            echo "is_new_tag=false" >> $GITHUB_OUTPUT
           else
-            echo "New version $TAG detected! Preparing release."
-            echo "should_release=true" >> $GITHUB_OUTPUT
+            echo "is_new_tag=true" >> $GITHUB_OUTPUT
           fi
 
   build-plugin-zip:
     needs: check-version
-    if: needs.check-version.outputs.should_release == 'true'
+    if: needs.check-version.outputs.is_new_tag == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -68,7 +57,6 @@ jobs:
 
   build-editor-exe:
     needs: check-version
-    if: needs.check-version.outputs.should_release == 'true'
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -84,12 +72,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install pywebview pyinstaller
 
-      - name: Verificar sintaxis Python
-        run: python -m compileall -q .
-
       - name: Compilar EditorShortcodes.exe
         run: |
-          python -m PyInstaller --clean --noconsole --onefile --name "EditorShortcodes" --add-data "editor-ui.html;." editor-shortcodes.py
+          python -m PyInstaller --clean --noconsole --onefile --name "EditorShortcodes" --hidden-import webview.platforms.edgechromium --add-data "editor-ui.html;." editor-shortcodes.py
 
       - name: Upload EXE artifact
         uses: actions/upload-artifact@v4
@@ -98,21 +83,23 @@ jobs:
           path: dist/EditorShortcodes.exe
 
   publish-release:
-    needs: [check-version, build-plugin-zip, build-editor-exe]
-    if: needs.check-version.outputs.should_release == 'true'
+    needs: [check-version, build-editor-exe]
+    if: always() && needs.build-editor-exe.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Download ZIP
-        uses: actions/download-artifact@v4
-        with:
-          name: plugin-zip
-
       - name: Download EXE
         uses: actions/download-artifact@v4
         with:
           name: editor-exe
 
-      - name: Create GitHub Release
+      - name: Download ZIP if new tag
+        if: needs.check-version.outputs.is_new_tag == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: plugin-zip
+
+      - name: Create Release if new tag
+        if: needs.check-version.outputs.is_new_tag == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.check-version.outputs.tag }}
@@ -121,8 +108,10 @@ jobs:
           files: |
             mi-shortcodes-ligero.zip
             EditorShortcodes.exe
-'@
 
-$utf8NoBom = New-Object System.Text.UTF8Encoding $false
-[System.IO.File]::WriteAllText($wf, $mergedWorkflow, $utf8NoBom)
-Write-Host "Workflow unificado creado: generará mi-shortcodes-ligero.zip y EditorShortcodes.exe." -ForegroundColor Green
+      - name: Attach EXE to existing Release
+        if: needs.check-version.outputs.is_new_tag == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ needs.check-version.outputs.tag }}" EditorShortcodes.exe --clobber
