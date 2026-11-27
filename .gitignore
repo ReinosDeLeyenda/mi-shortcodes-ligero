@@ -1,3 +1,7 @@
 .php_audit_cache.json
-mwprelease.py
+editor-shortcodes.py
+editor-ui.html
+build/
+dist/
+*.spec
 *.zip

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+body{margin:0;background:#14171c;color:#e6eef6;display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+.topbar{background:#0e1116;padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #2b313c;}
+.btn{border:none;padding:7px 12px;border-radius:4px;color:#fff;font-weight:600;cursor:pointer;font-size:12px;}
+.btn-blue{background:#2271b1;} .btn-purple{background:#6a4c93;} .btn-red{background:#a82828;} .btn-green{background:#2e7d32;margin-left:auto;font-size:13px;}
+.workspace{display:flex;flex:1;overflow:hidden;}
+.preview-pane{flex:1.4;background:#07192c;padding:20px;overflow-y:auto;display:flex;justify-content:center;align-items:flex-start;}
+.wp-container{background:#0c3b66;max-width:700px;width:100%;padding:22px;border-radius:4px;box-shadow:0 8px 25px rgba(0,0,0,.5);}
+.msl-row{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:16px;align-items:stretch;padding:6px;border-radius:6px;border:1px dashed transparent;}
+.msl-row.sel-row{border-color:rgba(255,255,255,.25);}
+.msl-col{flex:1 1 160px;min-width:0;display:flex;flex-direction:column;cursor:pointer;border-radius:6px;outline:2px solid transparent;transition:outline .12s;}
+.msl-col.selected{outline:2px solid #4ea8de;box-shadow:0 0 12px rgba(78,168,222,.45);}
+.msl-box{border:1px solid #2271b1;border-radius:6px;overflow:hidden;flex:1;background:rgba(0,0,0,.2);}
+.msl-box-title{padding:8px 12px;font-weight:700;color:#fff;font-size:14px;}
+.msl-box-body{padding:10px 12px;font-size:13px;line-height:1.45;}
+.msl-note{padding:12px 15px;border-radius:6px;border-left:4px solid #fff;flex:1;}
+.msl-spoiler{border:1px solid rgba(255,255,255,.25);border-radius:6px;overflow:hidden;flex:1;}
+.msl-spoiler summary{padding:9px 12px;font-weight:600;background:rgba(255,255,255,.08);}
+.msl-spoiler-body{padding:10px 12px;}
+.msl-btn{display:inline-block;padding:9px 16px;border-radius:5px;text-decoration:none;font-weight:600;text-align:center;}
+.editor-pane{flex:1;background:#1c2028;border-left:1px solid #2b313c;display:flex;flex-direction:column;overflow-y:auto;padding:14px;gap:10px;min-width:340px;max-width:430px;}
+label{font-size:12px;font-weight:600;color:#9fb3c8;display:block;margin-bottom:3px;}
+input,select,textarea{width:100%;background:#262b36;border:1px solid #384050;color:#fff;padding:7px 9px;border-radius:4px;font-size:13px;}
+textarea{font-family:Consolas,monospace;resize:vertical;}
+.presets{display:flex;gap:5px;margin-top:5px;}
+.presets button{flex:1;border:none;color:#fff;padding:5px;border-radius:4px;font-size:11px;cursor:pointer;font-weight:600;}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;z-index:99;}
+.modal-box{background:#1c2028;padding:18px;border-radius:6px;width:620px;max-width:92%;border:1px solid #384050;}
+</style></head><body>
+<div class="topbar">
+  <button class="btn btn-blue" onclick="addRow(1)">+ 1 Col</button>
+  <button class="btn btn-blue" onclick="addRow(2)">+ 2 Cols</button>
+  <button class="btn btn-blue" onclick="addRow(3)">+ 3 Cols</button>
+  <button class="btn btn-blue" onclick="addRow(4)">+ 4 Cols</button>
+  <button class="btn btn-red" onclick="delRow()">Borrar Fila</button>
+  <button class="btn btn-purple" onclick="openModal()">Importar / Pegar Código</button>
+  <button class="btn btn-green" onclick="copyCode()">COPIAR SHORTCODES</button>
+</div>
+<div class="workspace">
+  <div class="preview-pane"><div class="wp-container" id="preview"></div></div>
+  <div class="editor-pane">
+    <div><label>Tipo de bloque</label>
+      <select id="f-type" onchange="saveCell()">
+        <option value="box">Caja con Título ([su_box])</option>
+        <option value="note">Nota destacada ([su_note])</option>
+        <option value="spoiler">Desplegable ([su_spoiler])</option>
+        <option value="button">Botón ([su_button])</option>
+        <option value="plain">Texto libre sin caja</option>
+      </select>
+    </div>
+    <div><label>Título / Texto del botón</label><input id="f-title" oninput="saveCell()"></div>
+    <div><label>URL (solo Botón)</label><input id="f-url" oninput="saveCell()"></div>
+    <div><label>Color principal</label><input type="color" id="f-color" oninput="saveCell()" style="height:34px;padding:2px;">
+      <div class="presets">
+        <button style="background:#1b4f8c" onclick="setColor('#1b4f8c')">Alianza</button>
+        <button style="background:#8c1b1b" onclick="setColor('#8c1b1b')">Horda</button>
+        <button style="background:#2e6b4e" onclick="setColor('#2e6b4e')">Neutral</button>
+        <button style="background:#245d7a" onclick="setColor('#245d7a')">Mazmorra</button>
+        <button style="background:#4a3b78" onclick="setColor('#4a3b78')">Raid</button>
+      </div>
+    </div>
+    <div><label>Contenido (admite HTML como &lt;strong&gt;)</label><textarea id="f-content" rows="9" oninput="saveCell()"></textarea></div>
+    <div><label>Código Shortcodes Generado</label><textarea id="f-out" rows="7" readonly style="background:#0e1116;color:#a6e22e;"></textarea></div>
+  </div>
+</div>
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <label style="font-size:14px;color:#fff;margin-bottom:8px;">Pega aquí tus shortcodes [su_row], [su_box] o texto:</label>
+    <textarea id="imp-txt" rows="12"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+      <button class="btn btn-red" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-green" style="margin:0" onclick="doImport()">Cargar en Vista Previa</button>
+    </div>
+  </div>
+</div>
+<script>
+let rows = [[
+  {size:'1/3', type:'box', title:'Ciudades Alianza', url:'https://', color:'#1b4f8c', content:'Ironforge (1)\nStormwind (1)'},
+  {size:'1/3', type:'box', title:'Ciudades Neutrales', url:'https://', color:'#2e6b4e', content:'Dalaran (74)\nShattrath (58)'},
+  {size:'1/3', type:'box', title:'Ciudades Horda', url:'https://', color:'#8c1b1b', content:'Orgrimmar (1)\nUndercity (1)'}
+]], selR = 0, selC = 0;
+window.addEventListener('DOMContentLoaded', () => { selectCell(0, 0); });
+function addRow(n){
+  const sz = {1:'1/1',2:'1/2',3:'1/3',4:'1/4'}[n];
+  const r = Array.from({length:n}, (_,i)=>({size:sz,type:'box',title:'Título '+(i+1),url:'https://',color:'#1b4f8c',content:'Elemento 1 (10)\nElemento 2 (20)'}));
+  rows.push(r); selectCell(rows.length-1, 0);
+}
+function delRow(){ if(rows.length){ rows.splice(selR,1); selR=0; selC=0; render(); } }
+function selectCell(r, c){
+  selR = r; selC = c;
+  if(!rows.at(r) || !rows.at(r).at(c)) return render();
+  const cell = rows.at(r).at(c);
+  document.getElementById('f-type').value = cell.type;
+  document.getElementById('f-title').value = cell.title;
+  document.getElementById('f-url').value = cell.url;
+  document.getElementById('f-color').value = cell.color;
+  document.getElementById('f-content').value = cell.content;
+  render();
+}
+function setColor(hex){ document.getElementById('f-color').value = hex; saveCell(); }
+function saveCell(){
+  if(!rows.at(selR) || !rows.at(selR).at(selC)) return;
+  const cell = rows.at(selR).at(selC);
+  cell.type = document.getElementById('f-type').value;
+  cell.title = document.getElementById('f-title').value;
+  cell.url = document.getElementById('f-url').value;
+  cell.color = document.getElementById('f-color').value;
+  cell.content = document.getElementById('f-content').value;
+  render();
+}
+function render(){
+  const prev = document.getElementById('preview');
+  prev.innerHTML = '';
+  let out = [];
+  rows.forEach((row, rIdx) => {
+    const rDiv = document.createElement('div');
+    rDiv.className = 'msl-row' + (rIdx===selR ? ' sel-row' : '');
+    out.push('[su_row]');
+    row.forEach((cell, cIdx) => {
+      const cDiv = document.createElement('div');
+      cDiv.className = 'msl-col' + (rIdx===selR && cIdx===selC ? ' selected' : '');
+      cDiv.onclick = () => selectCell(rIdx, cIdx);
+      const bodyHtml = cell.content.replace(/\n/g, '<br>');
+      if(cell.type==='box'){
+        cDiv.innerHTML = `<div class="msl-box" style="border-color:${cell.color}"><div class="msl-box-title" style="background:${cell.color}">${cell.title}</div><div class="msl-box-body">${bodyHtml}</div></div>`;
+        out.push(`[su_column size="${cell.size}"]\n[su_box title="${cell.title}" box_color="${cell.color}"]\n${cell.content}\n[/su_box]\n[/su_column]`);
+      } else if(cell.type==='note'){
+        cDiv.innerHTML = `<div class="msl-note" style="background:${cell.color}">${bodyHtml}</div>`;
+        out.push(`[su_column size="${cell.size}"]\n[su_note note_color="${cell.color}" text_color="#ffffff"]\n${cell.content}\n[/su_note]\n[/su_column]`);
+      } else if(cell.type==='spoiler'){
+        cDiv.innerHTML = `<details class="msl-spoiler" open><summary>${cell.title}</summary><div class="msl-spoiler-body">${bodyHtml}</div></details>`;
+        out.push(`[su_column size="${cell.size}"]\n[su_spoiler title="${cell.title}"]\n${cell.content}\n[/su_spoiler]\n[/su_column]`);
+      } else if(cell.type==='button'){
+        cDiv.innerHTML = `<a class="msl-btn" style="background:${cell.color};color:#fff">${cell.title}</a>`;
+        out.push(`[su_column size="${cell.size}"]\n[su_button url="${cell.url}" background="${cell.color}"]${cell.title}[/su_button]\n[/su_column]`);
+      } else {
+        cDiv.innerHTML = `<div>${bodyHtml}</div>`;
+        out.push(`[su_column size="${cell.size}"]\n${cell.content}\n[/su_column]`);
+      }
+      rDiv.appendChild(cDiv);
+    });
+    out.push('[/su_row]\n');
+    prev.appendChild(rDiv);
+  });
+  document.getElementById('f-out').value = out.join('\n');
+}
+function openModal(){ document.getElementById('modal').style.display='flex'; }
+function closeModal(){ document.getElementById('modal').style.display='none'; }
+async function doImport(){
+  const txt = document.getElementById('imp-txt').value;
+  if (window.pywebview && window.pywebview.api) {
+    rows = await pywebview.api.parse_shortcodes(txt);
+  }
+  closeModal(); selectCell(0, 0);
+}
+function copyCode(){
+  const el = document.getElementById('f-out');
+  el.select(); document.execCommand('copy');
+  alert('¡Shortcodes copiados al portapapeles!');
+}
+</script></body></html>

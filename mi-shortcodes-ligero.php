@@ -3,7 +3,7 @@
  * Plugin Name: Mi Shortcodes Ligero (Sustituto Shortcodes Ultimate)
  * Plugin URI: https://github.com
  * Description: Sustituto ultrarrápido para los shortcodes de Shortcodes Ultimate con escáner e importador de ajustes.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: Reinos de Leyenda
  */
 
@@ -211,7 +211,7 @@ class Mi_Shortcodes_Ligero {
         $css = get_option($this->opt_css, '');
         $soportados = ['su_button','su_spoiler','su_tabs','su_tab','su_note','su_box','su_divider','su_spacer','su_row','su_column','su_quote','su_highlight','su_youtube','su_list'];
 
-        echo '<div class="wrap"><h1>Mi Shortcodes Ligero (v1.0.2)</h1>';
+        echo '<div class="wrap"><h1>Mi Shortcodes Ligero (v1.0.3)</h1>';
         echo '<p>Desactiva <strong>Shortcodes Ultimate</strong> cuando quieras: este plugin tomará el relevo automáticamente sin cambiar ningún shortcode de tus entradas.</p>';
 
         echo '<div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px;">';
