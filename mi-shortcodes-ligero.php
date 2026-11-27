@@ -3,7 +3,7 @@
  * Plugin Name: Mi Shortcodes Ligero (Sustituto Shortcodes Ultimate)
  * Plugin URI: https://github.com
  * Description: Sustituto ultrarrápido para los shortcodes de Shortcodes Ultimate con escáner e importador de ajustes.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: Reinos de Leyenda
  */
 
@@ -70,8 +70,8 @@ class Mi_Shortcodes_Ligero {
             .msl-box-title{padding:10px 16px;font-weight:700;color:#fff;}
             .msl-box-body{padding:14px 16px;}
             .msl-divider{border:0;border-top:1px solid rgba(128,128,128,.35);margin:20px 0;}
-            .msl-row{display:flex;flex-wrap:wrap;gap:20px;margin:14px 0;}
-            .msl-col{flex:1 1 250px;min-width:0;}
+            .msl-row{display:flex;flex-wrap:wrap;gap:16px;margin:16px 0;align-items:stretch;}
+            .msl-col{flex:1 1 165px;min-width:0;box-sizing:border-box;}
             .msl-quote{border-left:4px solid rgba(128,128,128,.5);padding:10px 16px;margin:14px 0;font-style:italic;}
             .msl-video{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;margin:14px 0;border-radius:6px;}
             .msl-video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;}
@@ -143,7 +143,14 @@ class Mi_Shortcodes_Ligero {
         return '<div style="height:' . intval($a['size']) . 'px;clear:both;"></div>';
     }
     public function sc_row($atts, $content = '') { return '<div class="msl-row">' . do_shortcode($content) . '</div>'; }
-    public function sc_column($atts, $content = '') { return '<div class="msl-col">' . do_shortcode($content) . '</div>'; }
+    public function sc_column($atts, $content = '') {
+        $a = shortcode_atts(['size'=>'1/3'], $atts);
+        $basis = '165px';
+        if ($a['size'] === '1/2') $basis = '240px';
+        elseif ($a['size'] === '1/4') $basis = '120px';
+        elseif ($a['size'] === '2/3') $basis = '340px';
+        return '<div class="msl-col" style="flex:1 1 ' . $basis . ';">' . do_shortcode($content) . '</div>';
+    }
     public function sc_quote($atts, $content = '') {
         $a = shortcode_atts(['cite'=>''], $atts);
         $cite = $a['cite'] ? '<footer style="margin-top:6px;font-style:normal;opacity:.8;">— ' . esc_html($a['cite']) . '</footer>' : '';
@@ -204,7 +211,7 @@ class Mi_Shortcodes_Ligero {
         $css = get_option($this->opt_css, '');
         $soportados = ['su_button','su_spoiler','su_tabs','su_tab','su_note','su_box','su_divider','su_spacer','su_row','su_column','su_quote','su_highlight','su_youtube','su_list'];
 
-        echo '<div class="wrap"><h1>Mi Shortcodes Ligero (v1.0.1)</h1>';
+        echo '<div class="wrap"><h1>Mi Shortcodes Ligero (v1.0.2)</h1>';
         echo '<p>Desactiva <strong>Shortcodes Ultimate</strong> cuando quieras: este plugin tomará el relevo automáticamente sin cambiar ningún shortcode de tus entradas.</p>';
 
         echo '<div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px;">';
