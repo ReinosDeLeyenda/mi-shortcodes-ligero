@@ -3,7 +3,7 @@
  * Plugin Name: Mi Shortcodes Ligero (Sustituto Shortcodes Ultimate)
  * Plugin URI: https://github.com
  * Description: Sustituto ultrarrápido para los shortcodes de Shortcodes Ultimate con escáner e importador de ajustes.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Reinos de Leyenda
  */
 
@@ -157,7 +157,7 @@ class Mi_Shortcodes_Ligero {
     public function sc_youtube($atts) {
         $a = shortcode_atts(['url'=>''], $atts);
         if (preg_match('%(?:youtube(?:-nocookie)?\.com/(?:[^/]+/.+/|(?:v|e(?:mbed)?)/|.*[?&]v=)|youtu\.be/)([^"&?/ ]{11})%i', $a['url'], $m)) {
-            return '<div class="msl-video"><iframe src="https://youtube-nocookie.com' . esc_attr($m) . '" allowfullscreen loading="lazy"></iframe></div>';
+            return '<div class="msl-video"><iframe src="https://youtube-nocookie.com' . esc_attr(end($m)) . '" allowfullscreen loading="lazy"></iframe></div>';
         }
         return '';
     }
@@ -189,7 +189,7 @@ class Mi_Shortcodes_Ligero {
             $resumen = [];
             foreach ($rows as $r) {
                 if (preg_match_all('/\[(su_[a-z0-9_-]+)/i', $r->post_content, $matches)) {
-                    foreach ($matches as $tag) {
+                    foreach (end($matches) as $tag) {
                         $tag = strtolower($tag);
                         $resumen[$tag]['count'] = ($resumen[$tag]['count'] ?? 0) + 1;
                         $resumen[$tag]['posts'][$r->ID] = $r->post_title ?: '(Sin título #' . $r->ID . ')';
@@ -204,7 +204,7 @@ class Mi_Shortcodes_Ligero {
         $css = get_option($this->opt_css, '');
         $soportados = ['su_button','su_spoiler','su_tabs','su_tab','su_note','su_box','su_divider','su_spacer','su_row','su_column','su_quote','su_highlight','su_youtube','su_list'];
 
-        echo '<div class="wrap"><h1>Mi Shortcodes Ligero (v1.0.0)</h1>';
+        echo '<div class="wrap"><h1>Mi Shortcodes Ligero (v1.0.1)</h1>';
         echo '<p>Desactiva <strong>Shortcodes Ultimate</strong> cuando quieras: este plugin tomará el relevo automáticamente sin cambiar ningún shortcode de tus entradas.</p>';
 
         echo '<div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px;">';
